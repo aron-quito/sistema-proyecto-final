@@ -1,0 +1,101 @@
+\chapter{Aseguramiento de Calidad y Pruebas del Software}
+\label{cap:calidad_pruebas}
+
+\section{Estrategia de Calidad y Marco Normativo IEEE 829 / ISTQB}
+El aseguramiento de calidad del software (SQA) en \textbf{SYSELL Web v2.0} (revisión documental \textbf{v2.2}) se rige por \textbf{IEEE 829} y \textbf{ISTQB}. Se diseñó una suite integral de \textbf{91 Casos de Prueba}: \textbf{77 casos funcionales (\texttt{CP-01} a \texttt{CP-77})} con correspondencia $1:1$ hacia los 77 RFs, más \textbf{14 casos no funcionales, de concurrencia y seguridad OWASP (\texttt{CP-NF-01} a \texttt{CP-NF-14})} alineados a \texttt{RNF-01}--\texttt{RNF-14}. Todos se encuentran en estado \textit{Diseñado / Pendiente de ejecución} hasta el inicio de la fase de codificación.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+    scale=0.9, every node/.style={transform shape},
+    pyrLevel/.style={trapezium, trapezium left angle=70, trapezium right angle=70, draw=primaryblue!80!black, line width=1pt, align=center, font=\small}
+]
+\node[pyrLevel, fill=red!15, draw=red!70!black, minimum width=4.5cm, minimum height=1.0cm] at (0, 2.4) {\textbf{Nivel E2E y Aceptación}\\\scriptsize 91 Casos IEEE 829 (CP-01..77 + CP-NF-01..14) y UAT};
+\node[pyrLevel, fill=orange!15, draw=orange!70!black, minimum width=8.5cm, minimum height=1.0cm] at (0, 1.2) {\textbf{Nivel de Integración API y BD}\\\scriptsize Transacciones ACID, FOR UPDATE, Bloqueo al 3er fallo, RBAC};
+\node[pyrLevel, fill=green!15, draw=green!70!black, minimum width=12.5cm, minimum height=1.0cm] at (0, 0.0) {\textbf{Nivel Unitario (Dominio Puro)}\\\scriptsize Validación SKU, Catálogos Cerrados, Descuentos, Vuelto ($\ge 80\%$ cov.)};
+\end{tikzpicture}
+\caption{Pirámide de Pruebas y Aseguramiento de Calidad en SYSELL Web (IEEE 829 / ISTQB)}
+\label{fig:piramide_pruebas}
+\end{figure}
+
+\section{Distribución Modular de los 91 Casos de Prueba}
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\textwidth}{|>{\bfseries\raggedright}p{4.6cm}|>{\centering}p{3.8cm}|>{\centering}p{3.6cm}|Z|}
+\hline
+\textbf{Módulo / Categoría} & \textbf{Requisitos Trazados} & \textbf{Rango Casos de Prueba} & \textbf{Total} \\ \hline
+M1: Autenticación y Seguridad & RF-01 al RF-14, RF-73 & CP-01 al CP-14, CP-73 & 15 CP \\ \hline
+M2: Gestión de Inventario & RF-15 al RF-39, RF-74, RF-75, RF-77 & CP-15 al CP-39, CP-74, CP-75, CP-77 & 28 CP \\ \hline
+M3: Registro de Ventas (POS) & RF-40 al RF-55, RF-76 & CP-40 al CP-55, CP-76 & 17 CP \\ \hline
+M4: Reportes y Análisis Gerencial & RF-56 al RF-66 & CP-56 al CP-66 & 11 CP \\ \hline
+M5: Catálogo Digital Web Público & RF-67 al RF-72 & CP-67 al CP-72 & 6 CP \\ \hline
+No Funcionales y Seguridad OWASP & RNF-01 al RNF-14 & CP-NF-01 al CP-NF-14 & 14 CP \\ \hline
+\textbf{TOTAL GENERAL} & \textbf{77 RFs + 14 RNFs} & \textbf{Suite Completa IEEE 829} & \textbf{91 CP} \\ \hline
+\end{tabularx}
+\caption{Distribución verificada de los 91 Casos de Prueba (sincronizada con \texttt{docs/casos\_de\_prueba.md})}
+\label{tab:distribucion_cp}
+\end{table}
+
+\section{Muestra Representativa de Casos de Prueba Críticos (Verificados 1:1)}
+
+\subsection{Módulo 1: Autenticación y Seguridad}
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\textwidth}{|>{\ttfamily\centering}p{1.4cm}|>{\raggedright\bfseries}p{3.6cm}|>{\raggedright}p{2.2cm}|Y|}
+\hline
+\textbf{ID} & \textbf{RF Vinculado} & \textbf{Tipo} & \textbf{Procedimiento y Resultado Esperado} \\ \hline
+CP-01 & RF-01: Solicitar usuario & Validación UI & Campo usuario vacío al pulsar ingresar. \textit{Resultado:} Bloquea envío con alerta obligatoria. \\ \hline
+CP-04 & RF-04: Validar credenciales & Backend API & \texttt{POST /api/v1/auth/login}. \textit{Resultado:} Valida hash Bcrypt (\texttt{password\_verify}) y emite sesión Sanctum. \\ \hline
+CP-06 & RF-06: Bloqueo al 3er fallo & Seguridad & 1.er y 2.º fallo mantienen \texttt{bloqueado = 0}; el 3.er fallo exacto fija \texttt{bloqueado = 1} y rechaza 4.º intento con HTTP 403. \\ \hline
+CP-08 & RF-08: Restricción RBAC & Seguridad RBAC & Vendedor intenta acceder a \texttt{/api/v1/reportes/ventas} o \texttt{/api/v1/usuarios}. \textit{Resultado:} HTTP 403 Forbidden. \\ \hline
+CP-14 & RF-14: Desbloquear cuenta & Seguridad & Admin ejecuta \texttt{PATCH /api/v1/usuarios/\{id\}/desbloquear}. \textit{Resultado:} \texttt{bloqueado = 0}, \texttt{intentos\_fallidos = 0}. \\ \hline
+\end{tabularx}
+\caption{Casos de Prueba Clave --- Módulo 1}
+\label{tab:cp_modulo1}
+\end{table}
+
+\subsection{Módulo 2: Gestión de Inventario Multi-Local}
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\textwidth}{|>{\ttfamily\centering}p{1.4cm}|>{\raggedright\bfseries}p{3.6cm}|>{\raggedright}p{2.2cm}|Y|}
+\hline
+\textbf{ID} & \textbf{RF Vinculado} & \textbf{Tipo} & \textbf{Procedimiento y Resultado Esperado} \\ \hline
+CP-15 & RF-15: Registrar prenda & Funcional & Alta con atributos cerrados y fotos HD. \textit{Resultado:} Prenda, galería, variantes SKU y stock creados atómicamente. \\ \hline
+CP-20 & RF-20: Ajustar stock & Transaccional & Ingreso/merma/traslado con motivo $\ge 10$ car. \textit{Resultado:} Actualiza \texttt{inventario} y registra saldos en \texttt{ajustes\_inventario}. \\ \hline
+CP-23 & RF-23: Alertas bajo stock & UI / Alerta & Stock cae a 2 (umbral mínimo 5). \textit{Resultado:} Resaltado naranja ``Stock Bajo'' en tabla de inventario. \\ \hline
+CP-35 & RF-35: Búsqueda predictiva & Usabilidad & Digitar ``Pol'' (3 letras). \textit{Resultado:} Filtra prendas coincidentes vía índice \texttt{FULLTEXT} en $< 1$ s. \\ \hline
+CP-77 & RF-77: Alerta reposición & Multi-local & Local 1 sin stock y Local 2 con excedente. \textit{Resultado:} Sugiere traslado interno de Local 2 hacia Local 1. \\ \hline
+\end{tabularx}
+\caption{Casos de Prueba Clave --- Módulo 2}
+\label{tab:cp_modulo2}
+\end{table}
+
+\subsection{Módulo 3: Punto de Venta (POS) y Tickets Internos}
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\textwidth}{|>{\ttfamily\centering}p{1.4cm}|>{\raggedright\bfseries}p{3.6cm}|>{\raggedright}p{2.2cm}|Y|}
+\hline
+\textbf{ID} & \textbf{RF Vinculado} & \textbf{Tipo} & \textbf{Procedimiento y Resultado Esperado} \\ \hline
+CP-40 & RF-40: Iniciar nueva venta & POS / Funcional & Vendedor abre terminal POS. \textit{Resultado:} Inicializa orden limpia vinculando cajero, local y fecha/hora. \\ \hline
+CP-44 & RF-44: Calcular total y desc. & Aritmética & Prendas S/ 150.00 con 10\% descuento. \textit{Resultado:} Subtotal 150.00, Descuento 15.00, Total 135.00 persistidos. \\ \hline
+CP-45 & RF-45: Medios de pago mixtos & Funcional & Pago dividido S/ 80 Efectivo + S/ 50 Yape. \textit{Resultado:} Registra dos filas en \texttt{pagos\_venta} cuadrando total. \\ \hline
+CP-53 & RF-53: Anular venta (Admin) & Seguridad Admin & Admin ingresa motivo y contraseña. \textit{Resultado:} \texttt{estado = 'ANULADA'}, stock restituido y asientos en Kardex y auditoría. \\ \hline
+CP-76 & RF-76: Tickets sin SUNAT & Legal / Negocio & Inspección de ticket emitido (\texttt{TICK-L1-XXXXXX}). \textit{Resultado:} Incluye leyenda ``Comprobante de Control Interno sin validez tributaria''. \\ \hline
+\end{tabularx}
+\caption{Casos de Prueba Clave --- Módulo 3 (POS y Tickets Internos)}
+\label{tab:cp_modulo3}
+\end{table}
+
+\section{Pruebas No Funcionales, Concurrencia y Seguridad OWASP (\texttt{CP-NF-01} a \texttt{CP-NF-14})}
+La suite incluye 14 pruebas específicas para certificar atributos de calidad y mitigaciones OWASP Top 10:
+\begin{itemize}
+    \item \textbf{Concurrencia ACID (\texttt{CP-NF-08}):} Dos terminales intentando vender la última unidad simultáneamente; \texttt{SELECT ... FOR UPDATE} garantiza exactamente 1 venta exitosa y 1 rechazo HTTP 409 Conflict (cero stock negativo).
+    \item \textbf{Manipulación de Precios y Fuga de Costos (\texttt{CP-NF-14}, OWASP API3):} Rechazo de \texttt{precio\_unitario} enviado por cliente en \texttt{POST /api/v1/ventas} y verificación de que \texttt{GET /api/v1/catalogo} nunca expone \texttt{precio\_compra}.
+    \item \textbf{Inyección SQL y XSS (\texttt{CP-NF-13}, OWASP A03):} Pruebas con payloads maliciosos validando Prepared Statements (Eloquent/PDO) y escape automático en React (sin \texttt{dangerouslySetInnerHTML}).
+    \item \textbf{IDOR / BOLA (\texttt{CP-NF-02}, OWASP A01):} Verificación de que un Vendedor de Local 1 no puede acceder a ventas de Local 2 ni anular transacciones.
+    \item \textbf{Resiliencia Offline e Idempotencia (\texttt{CP-NF-09}, \texttt{CP-NF-10}):} Persistencia en IndexedDB ante corte de red y sincronización sin duplicados al reintentar lotes.
+\end{itemize}
